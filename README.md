@@ -1,29 +1,37 @@
 # 0813anchi
 import requests
 
-def get_annual_rainfall(city="Nantou"):
-    # 根據 API 需不需要中文城市做選擇
-    api_url = f"http://api.weather.com.tw/annual_rainfall?city={requests.utils.quote(city)}"
-    
+def get_cultural_events(month="2023-10"):
+    # 政府資料開放平台正確 API URL (「資料表」的 resource id)
+    api_url = "https://data.gov.tw/dataset/38365"
+
+    params = {
+        "limit": 100,  # 取得最多100筆，視資料情形調整
+        # "filters" 的格式根據API而定，例如 {"活動月份":"2023-10"}
+    }
+
     try:
-        response = requests.get(api_url, timeout=10)
+        response = requests.get(api_url, params=params)
         response.raise_for_status()
         data = response.json()
-        
-        # 假設 API 回傳格式如下
-        if data.get("status") == "success":
-            annual_rainfall = data.get("rainfall")
-            if annual_rainfall is not None:
-                print(f"{city} 年雨量: {annual_rainfall} mm")
-                return annual_rainfall
-            else:
-                print("API資料缺少rainfall")
+        # 先檢查資料結構
+        # print(data)  # 先看API回傳結構
+
+        records = data.get("result", {}).get("records", [])
+        # 根據欄位名稱 "活動月份" 來篩選
+        month_events = [
+            event for event in records if event.get('活動月份', '') == month
+        ]
+        if month_events:
+            print(f"{month} 南投縣藝文活動資訊：")
+            for event in month_events:
+                title = event.get('活動名稱', '無標題')
+                date = event.get('活動日期', '無日期')
+                location = event.get('活動地點', '無地點')
+                print(f"- {title} ({date}) - {location}")
         else:
-            print(f"無法取得 {city} 的年雨量資料。")
+            print(f"{month} 南投縣沒有藝文活動資訊。")
     except requests.exceptions.RequestException as e:
         print(f"發生錯誤: {e}")
 
-# 呼叫函式查詢南投（英文名稱）
-get_annual_rainfall("Nantou")
-# 如果API真要中文，則：
-# get_annual_rainfall("南投")
+get_cultural_events("2023-10")
